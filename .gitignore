@@ -11,3 +11,4 @@ web/.server.lock
 .DS_Store
 .vscode/
 .idea/
+engine/data/med-wind.nc

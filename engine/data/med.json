@@ -1,0 +1,19 @@
+{
+  "version": "med-202504",
+  "source": {
+    "source": "https://storage.googleapis.com/gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3/",
+    "product": "ERA5 reanalysis, ECMWF / Copernicus Climate Change Service, ARCO Google Research",
+    "version": "med-202504"
+  },
+  "depth": {
+    "source": "https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.nc?altitude[(30):1:(46)][(-6):1:(37)]",
+    "product": "NOAA ETOPO1"
+  },
+  "start": "2025-04-01T00:00:00.000000000",
+  "end": "2025-04-30T23:00:00.000000000",
+  "hours": 720,
+  "sha256": {
+    "med-wind.nc": "731837df22ef6dd6b2d7786e4518b5c8a66eccb01429673da1cc455eb9bb2b3f",
+    "med-depth.nc": "d29a40469284e19ac133112d461655f9651b0015dace116a6f6d592ffdcee1e2"
+  }
+}

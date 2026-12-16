@@ -1,0 +1,50 @@
+{
+  "DEFAULT_ROUTE": [
+    38.25,
+    13.417,
+    41.25,
+    2.167
+  ],
+  "DEPARTURE_TIME": "2025-04-01T11:11Z",
+  "DEFAULT_MAP": [
+    30,
+    -6,
+    46,
+    37
+  ],
+  "BOAT_SPEED": 6,
+  "BOAT_DRAUGHT_AFT": 10,
+  "BOAT_DRAUGHT_FORE": 10,
+  "INTERMEDIATE_WAYPOINTS": [],
+  "CONSTRAINTS_LIST": [
+    "land_crossing_global_land_mask",
+    "water_depth",
+    "on_map"
+  ],
+  "TIME_FORECAST": 719,
+  "DELTA_TIME_FORECAST": 1,
+  "DELTA_FUEL": 1500,
+  "ISOCHRONE_MAX_ROUTING_STEPS": 60,
+  "ALGORITHM_TYPE": "isofuel",
+  "DATA_MODE": "from_file",
+  "COURSES_FILE": "@output/courses.nc",
+  "DEPTH_DATA": "data/med-depth.nc",
+  "WEATHER_DATA": "data/med-wind.nc",
+  "ROUTE_PATH": "@output",
+  "ROUTER_HDGS_SEGMENTS": 30,
+  "ROUTER_HDGS_INCREMENTS_DEG": 6,
+  "ISOCHRONE_PRUNE_SECTOR_DEG_HALF": 91,
+  "ISOCHRONE_PRUNE_SEGMENTS": 20,
+  "ISOCHRONE_PRUNE_SYMMETRY_AXIS": "gcr",
+  "ISOCHRONE_PRUNE_GROUPS": "larger_direction",
+  "ISOCHRONE_MINIMISATION_CRITERION": "squareddist_over_disttodest",
+  "ISOCHRONE_NUMBER_OF_ROUTES": 1,
+  "BOAT_TYPE": "direct_power_method",
+  "BOAT_BREADTH": 32,
+  "BOAT_FUEL_RATE": 167,
+  "BOAT_HBR": 30,
+  "BOAT_LENGTH": 180,
+  "BOAT_SMCR_POWER": 6502,
+  "ROUTE_POSTPROCESSING": false,
+  "BOAT_UNDER_KEEL_CLEARANCE": 20
+}

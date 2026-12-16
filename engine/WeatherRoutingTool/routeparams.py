@@ -1,0 +1,421 @@
+import json
+from datetime import datetime, timedelta
+
+import logging
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas
+from geovectorslib import geod
+from matplotlib import gridspec
+from astropy import units as u
+
+import WeatherRoutingTool.utils.unit_conversion as units
+import WeatherRoutingTool.utils as utils
+import WeatherRoutingTool.utils.formatting as form
+from WeatherRoutingTool.utils.formatting import NumpyArrayEncoder
+from WeatherRoutingTool.ship.shipparams import ShipParams
+
+logger = logging.getLogger('WRT.Routeparams')
+
+
+class RouteParams():
+    """
+    This is a Container class for route parameters. Parameters are assumed to be constant for every route segment (=
+    distance from one coordinate pair to the following). The parameters for each routing step are tied to the start
+    point of each route segment. Since the number of routing steps is by one smaller than the number of coordinate
+    pairs, the arrays of this container class exhibit different lengths:
+        - Type 1: count: dists_per_step, ship_params_per_step, courses_per_step
+        - Type 2: count + 1: lats_per_step, lons_per_step, starttime_per_step
+    When the RouteParams object is written to json file, the full arrays of type 2 are written. The corresponding values
+    from the arrays of type 1 are set to -99 for the last coordinate pair.
+    """
+
+    count: int  # number of real segments
+    start: tuple  # lat, lon at start point (0 - 360°)
+    finish: tuple  # lat, lon of destination (0 - 360°)
+    gcr: tuple  # distance from start to end on great circle (0 - 360°)
+    route_type: str  # route name
+    time: timedelta  # travel time needed for the route (s)
+
+    ship_params_per_step: ShipParams  # ship parameters per routing step
+    lats_per_step: tuple  # latitude at beginning of each step + latitude destination (0-360°)
+    lons_per_step: tuple  # longitude at beginning of each step + longitude destination (0-360°)
+    course_per_step: tuple  # course per step (0-360°)
+    dists_per_step: tuple  # distance traveled on great circle for every step (m)
+    starttime_per_step: tuple  # start time at beginning of each step + time when destination is reached
+
+    def __init__(self, count, start, finish, gcr, route_type, time, lats_per_step, lons_per_step, course_per_step,
+                 dists_per_step, starttime_per_step, ship_params_per_step):
+        self.count = count
+        self.start = start
+        self.finish = finish
+        self.gcr = gcr
+        self.route_type = route_type
+        self.time = time
+        self.lats_per_step = lats_per_step
+        self.lons_per_step = lons_per_step
+        self.course_per_step = course_per_step
+        self.dists_per_step = dists_per_step
+        self.starttime_per_step = starttime_per_step
+        self.ship_params_per_step = ship_params_per_step
+
+    def print_route(self):
+        form.print_line()
+        logger.info('Printing route:  ' + str(self.route_type))
+        logger.info('Going from ' + str(self.start))
+        logger.info('to ' + str(self.finish))
+        logger.info('number of routing steps: ' + str(self.count))
+        logger.info('latitude at start of each step: ' + str(self.lats_per_step))
+        logger.info('longitude at start of each step: ' + str(self.lons_per_step))
+        logger.info('distance per step: ' + str(self.dists_per_step))
+        logger.info('courses for each step: ' + str(self.course_per_step))
+        logger.info('gcr traveled per step (m): ' + str(self.dists_per_step))
+        logger.info('time at start of each step: ' + str(self.starttime_per_step))
+
+        self.ship_params_per_step.print()
+
+        logger.info('full fuel consumed (kg): ' + str(self.get_full_fuel()))
+        logger.info('full travel time (h): ' + str(self.time))
+        logger.info('travel distance on great circle (m): ' + str(self.gcr))
+
+        form.print_line()
+
+    def __eq__(self, route2):
+        bool_equal = True
+        if not (self.count == route2.count):
+            raise ValueError('Route counts not matching')
+        if not (np.array_equal(self.start, route2.start)):
+            raise ValueError('Route start not matching')
+        if not (np.array_equal(self.finish, route2.finish)):
+            raise ValueError('Route finsh not matching')
+        if not (np.array_equal(self.time, route2.time)):
+            raise ValueError('Route time not matching: self=' + str(self.time) + ' other=' + str(route2.time))
+        if not (np.array_equal(self.fuel, route2.fuel)):
+            raise ValueError('Route fuel not matching: self=' + str(self.fuel) + ' other=' + str(route2.fuel))
+        if not (np.array_equal(self.rpm, route2.rpm)):
+            raise ValueError('Route rpm not matching')
+        if not (np.array_equal(self.lats_per_step, route2.lats_per_step)):
+            raise ValueError('Route lats_per_step not matching')
+        if not (np.array_equal(self.lons_per_step, route2.lons_per_step)):
+            raise ValueError('Route lons_per_step not matching')
+        if not (np.array_equal(self.course_per_step, route2.course_per_step)):
+            raise ValueError('Route course_per_step not matching')
+        if not (np.array_equal(self.dists_per_step, route2.dists_per_step)):
+            raise ValueError('Route dists_per_step not matching')
+
+        return bool_equal
+
+    def convert_to_dict(self):
+        rp_dict = {"count": self.count, "start": self.start, "finish": self.finish, "route type": self.route_type,
+                   "gcr": self.gcr, "time": self.time, "lats_per_step": self.lats_per_step,
+                   "lons_per_step": self.lons_per_step, "course_per_step": self.course_per_step,
+                   "dists_per_step": self.dists_per_step, "starttime_per_step": self.starttime_per_step}
+        return rp_dict
+
+    def write_to_file(self, filename):
+        rp_dict = self.convert_to_dict()
+        with open(filename, 'w') as file:
+            json.dump(rp_dict, file, cls=NumpyArrayEncoder, indent=4, allow_nan=False)
+
+    def return_route_to_API(self, filename):
+        rp_dict = {}
+        rp_dict['type'] = 'FeatureCollection'
+        feature_list = []
+
+        logger.info('Write route parameters to ' + filename)
+
+        for i in range(0, self.count + 1):
+            feature = {}
+            geometry = {}
+            properties = {}
+
+            geometry['type'] = 'Point'
+            # geometry['coordinates'] = [self.lats_per_step[i], self.lons_per_step[i]]
+            geometry['coordinates'] = [self.lons_per_step[i], self.lats_per_step[i]]
+
+            properties['time'] = self.starttime_per_step[i].isoformat(' ')
+            if i == self.count:
+                properties['speed'] = {'value': -99, 'unit': 'm/s'}
+                properties['engine_power'] = {'value': -99, 'unit': 'kW'}
+                properties['fuel_consumption'] = {'value': -99, 'unit': 't/h'}
+                properties['fuel_type'] = self.ship_params_per_step.fuel_type
+                properties['propeller_revolution'] = {'value': -99, 'unit': 'rpm'}
+                properties['calm_resistance'] = {'value': -99, 'unit': 'N'}
+                properties['wind_resistance'] = {'value': -99, 'unit': 'N'}
+                properties['wave_resistance'] = {'value': -99, 'unit': 'N'}
+                properties['shallow_water_resistance'] = {'value': -99, 'unit': 'N'}
+                properties['hull_roughness_resistance'] = {'value': -99, 'unit': 'N'}
+                properties['wave_height'] = {'value': -99, 'unit': 'm'}
+                properties['wave_direction'] = {'value': -99, 'unit': 'radian'}
+                properties['wave_period'] = {'value': -99, 'unit': 's'}
+                properties['u_currents'] = {'value': -99, 'unit': 'm/s'}
+                properties['v_currents'] = {'value': -99, 'unit': 'm/s'}
+                properties['u_wind_speed'] = {'value': -99, 'unit': 'm/s'}
+                properties['v_wind_speed'] = {'value': -99, 'unit': 'm/s'}
+                properties['pressure'] = {'value': -99, 'unit': 'Pa'}
+                properties['air_temperature'] = {'value': -99, 'unit': '°C'}
+                properties['salinity'] = {'value': -99, 'unit': '-'}
+                properties['water_temperature'] = {'value': -99, 'unit': '°C'}
+                properties['status'] = {'value': -99}
+                properties['message'] = {'value': ""}
+            else:
+                properties['speed'] = {'value': self.ship_params_per_step.speed[i].value, 'unit': 'm/s'}
+                properties['engine_power'] = {'value': self.ship_params_per_step.power[i].to("kW").value, 'unit': 'kW'}
+                properties['fuel_consumption'] = {
+                    'value': self.ship_params_per_step.fuel_rate[i].to(u.tonne/u.hour).value,
+                    'unit': 't/h'
+                }
+                properties['fuel_type'] = self.ship_params_per_step.fuel_type
+                properties['propeller_revolution'] = {'value': self.ship_params_per_step.rpm[i].value, 'unit': 'rpm'}
+                properties['calm_resistance'] = {'value': self.ship_params_per_step.r_calm[i].value, 'unit': 'N'}
+                properties['wind_resistance'] = {'value': self.ship_params_per_step.r_wind[i].value, 'unit': 'N'}
+                properties['wave_resistance'] = {'value': self.ship_params_per_step.r_waves[i].value, 'unit': 'N'}
+                properties['shallow_water_resistance'] = {'value': self.ship_params_per_step.r_shallow[i].value,
+                                                          'unit': 'N'}
+                properties['hull_roughness_resistance'] = {'value': self.ship_params_per_step.r_roughness[i].value,
+                                                           'unit': 'N'}
+                properties['wave_height'] = {'value': self.ship_params_per_step.wave_height[i].value, 'unit': 'm'}
+                properties['wave_direction'] = {'value': self.ship_params_per_step.wave_direction[i].value,
+                                                'unit': 'radian'}
+                properties['wave_period'] = {'value': self.ship_params_per_step.wave_period[i].value, 'unit': 's'}
+                properties['u_currents'] = {'value': self.ship_params_per_step.u_currents[i].value, 'unit': 'm/s'}
+                properties['v_currents'] = {'value': self.ship_params_per_step.v_currents[i].value, 'unit': 'm/s'}
+                properties['u_wind_speed'] = {'value': self.ship_params_per_step.u_wind_speed[i].value, 'unit': 'm/s'}
+                properties['v_wind_speed'] = {'value': self.ship_params_per_step.v_wind_speed[i].value, 'unit': 'm/s'}
+                properties['pressure'] = {'value': self.ship_params_per_step.pressure[i].value, 'unit': 'Pa'}
+                properties['air_temperature'] = {'value': self.ship_params_per_step.air_temperature[i].value,
+                                                 'unit': '°C'}
+                properties['salinity'] = {'value': self.ship_params_per_step.salinity[i].value, 'unit': '-'}
+                properties['water_temperature'] = {'value': self.ship_params_per_step.water_temperature[i].value,
+                                                   'unit': '°C'}
+                properties['status'] = {'value': self.ship_params_per_step.status[i]}
+                properties['message'] = {'value': self.ship_params_per_step.message[i]}
+
+            for field in ('wave_height','wave_direction','wave_period','u_currents','v_currents',
+                          'pressure','air_temperature','salinity','water_temperature'):
+                if not np.isfinite(properties[field]['value']):
+                    properties[field]['value'] = None
+            feature['type'] = 'Feature' 
+            feature['geometry'] = geometry
+            feature['properties'] = properties
+            feature['id'] = i
+
+            feature_list.append(feature)
+
+        rp_dict['features'] = feature_list
+
+        with open(filename, 'w') as file:
+            json.dump(rp_dict, file, cls=NumpyArrayEncoder, indent=4, allow_nan=False)
+
+    @classmethod
+    def from_file(cls, filename):
+        with open(filename) as file:
+            rp_dict = json.load(file)
+
+        point_list = rp_dict['features']
+        count = len(point_list)
+
+        logger.info('Reading ' + str(count) + ' coordinate pairs from file')
+
+        lats_per_step = np.full(count, -99.)
+        lons_per_step = np.full(count, -99.)
+        start_time_per_step = np.full(count, datetime.now())
+        speed = np.full(count, -99.)
+        power = np.full(count, -99.)
+        fuel_rate = np.full(count, -99.)
+        rpm = np.full(count, -99.)
+        r_wind = np.full(count, -99.)
+        r_calm = np.full(count, -99.)
+        r_waves = np.full(count, -99.)
+        r_shallow = np.full(count, -99.)
+        r_roughness = np.full(count, -99.)
+        wave_height = np.full(count, -99.)
+        wave_direction = np.full(count, -99.)
+        wave_period = np.full(count, -99.)
+        u_currents = np.full(count, -99.)
+        v_currents = np.full(count, -99.)
+        u_wind_speed = np.full(count, -99.)
+        v_wind_speed = np.full(count, -99.)
+        pressure = np.full(count, -99.)
+        air_temperature = np.full(count, -99.)
+        salinity = np.full(count, -99.)
+        water_temperature = np.full(count, -99.)
+        course_per_step = np.full(count - 1, -99.)
+        status = np.full(count, -99)
+        message = np.full(count, "")
+        fuel_type = np.full(count, "")
+
+        for ipoint in range(0, count):
+            coord_pair = point_list[ipoint]['geometry']['coordinates']
+            lats_per_step[ipoint] = coord_pair[1]
+            lons_per_step[ipoint] = coord_pair[0]
+
+            property = point_list[ipoint]['properties']
+            start_time_per_step[ipoint] = datetime.fromisoformat(property['time'])
+            speed[ipoint] = property['speed']['value']
+            power[ipoint] = property['engine_power']['value']
+            fuel_rate[ipoint] = property['fuel_consumption']['value']
+            fuel_type[ipoint] = property['fuel_type']
+            rpm[ipoint] = property['propeller_revolution']['value']
+
+            r_wind[ipoint] = property['wind_resistance']['value']
+            r_calm[ipoint] = property['calm_resistance']['value']
+            r_waves[ipoint] = property['wave_resistance']['value']
+            r_shallow[ipoint] = property['shallow_water_resistance']['value']
+            r_roughness[ipoint] = property['hull_roughness_resistance']['value']
+            wave_height[ipoint] = property['wave_height']['value']
+            wave_direction[ipoint] = property['wave_direction']['value']
+            wave_period[ipoint] = property['wave_period']['value']
+            u_currents[ipoint] = property['u_currents']['value']
+            v_currents[ipoint] = property['v_currents']['value']
+            u_wind_speed[ipoint] = property['u_wind_speed']['value']
+            v_wind_speed[ipoint] = property['v_wind_speed']['value']
+            pressure[ipoint] = property['pressure']['value']
+            air_temperature[ipoint] = property['air_temperature']['value']
+            salinity[ipoint] = property['salinity']['value']
+            water_temperature[ipoint] = property['water_temperature']['value']
+            status[ipoint] = property['status']['value']
+            message[ipoint] = property['message']['value']
+
+        speed = speed[:-1] * u.meter/u.second
+        power = (power[:-1] * u.kiloWatt).to(u.Watt)
+        fuel_rate = (fuel_rate[:-1] * u.tonne/u.hour).to(u.kg/u.second)
+        rpm = rpm[:-1] * 1/u.minute
+        r_wind = r_wind[:-1] * u.newton
+        r_calm = r_calm[:-1] * u.newton
+        r_waves = r_waves[:-1] * u.newton
+        r_shallow = r_shallow[:-1] * u.newton
+        r_roughness = r_roughness[:-1] * u.newton
+        wave_height = wave_height[:-1] * u.meter
+        wave_direction = wave_direction[:-1] * u.radian
+        wave_period = wave_period[:-1] * u.second
+        u_currents = u_currents[:-1] * u.meter/u.second
+        v_currents = v_currents[:-1] * u.meter/u.second
+        u_wind_speed = u_wind_speed[:-1] * u.meter/u.second
+        v_wind_speed = v_wind_speed[:-1] * u.meter/u.second
+        pressure = pressure[:-1] * u.kg/u.meter/u.second**2
+        air_temperature = air_temperature[:-1] * u.deg_C
+        salinity = salinity[:-1] * u.dimensionless_unscaled
+        water_temperature = water_temperature[:-1] * u.deg_C
+
+        start = (lats_per_step[0], lons_per_step[0])
+        finish = (lats_per_step[count - 1], lons_per_step[count - 1])
+        gcr = -99
+        route_type = 'read_from_file'
+        time = start_time_per_step[count - 1] - start_time_per_step[0]
+        dists_per_step = cls.get_dist_from_coords(cls, lats_per_step, lons_per_step)
+        dists_per_step = dists_per_step[:-1]
+
+        count = count - 1
+        from reliability import EARTH
+        course_per_step = EARTH.inv(lons_per_step[:-1], lats_per_step[:-1],
+                                    lons_per_step[1:], lats_per_step[1:])[0] % 360 * u.deg
+
+        ship_params_per_step = ShipParams(
+            fuel_rate=fuel_rate,
+            power=power,
+            rpm=rpm,
+            speed=speed,
+            r_wind=r_wind,
+            r_calm=r_calm,
+            r_waves=r_waves,
+            r_shallow=r_shallow,
+            r_roughness=r_roughness,
+            wave_height=wave_height,
+            wave_direction=wave_direction,
+            wave_period=wave_period,
+            u_currents=u_currents,
+            v_currents=v_currents,
+            u_wind_speed=u_wind_speed,
+            v_wind_speed=v_wind_speed,
+            pressure=pressure,
+            air_temperature=air_temperature,
+            salinity=salinity,
+            water_temperature=water_temperature,
+            status=status[:-1],
+            message=message[:-1]
+        )
+
+        return cls(count=count, start=start, finish=finish, gcr=gcr, route_type=route_type, time=time,
+                   lats_per_step=lats_per_step, lons_per_step=lons_per_step, course_per_step=course_per_step,
+                   dists_per_step=dists_per_step, starttime_per_step=start_time_per_step,
+                   ship_params_per_step=ship_params_per_step)
+
+    def get_dist_from_coords(self, lats, lons):
+        nsteps = len(lats)
+        dist = np.full(nsteps, -99.)
+
+        for i in range(0, nsteps - 1):
+            dist_step = geod.inverse([lats[i]], [lons[i]], [lats[i + 1]], [lons[i + 1]])
+            dist[i] = dist_step['s12'][0]
+        return dist * u.meter
+
+    def get_fuel_per_dist(self):
+        fuel_per_second = self.ship_params_per_step.fuel_rate
+        delta_time = np.full(self.count, timedelta(seconds=0))
+        fuel = np.array([]) * u.kg
+
+        for i in range(0, self.count):
+            delta_time[i] = self.starttime_per_step[i + 1] - self.starttime_per_step[i]
+            delta_time[i] = delta_time[i].total_seconds() * u.second
+            fuel = np.append(fuel, fuel_per_second[i] * delta_time[i])
+
+        return fuel
+
+    def set_ship_params(self, ship_params):
+        self.ship_params_per_step = ship_params
+
+    def get_full_dist(self):
+        dist = np.sum(self.dists_per_step)
+        return dist
+
+    def get_full_travel_time(self):
+        return self.time
+
+    def get_full_fuel(self):
+        full_fuel = 0
+        for ipoint in range(0, self.count):
+            time_passed = (self.starttime_per_step[ipoint + 1] - self.starttime_per_step[ipoint]).total_seconds()
+            fuel_per_step = self.ship_params_per_step.fuel_rate[ipoint] * time_passed * u.second
+            full_fuel = full_fuel + fuel_per_step
+
+        return full_fuel
+
+    @classmethod
+    def from_gzip_file(cls, filename):
+        data = pandas.read_parquet(filename)
+        data = data.drop(['POSITION'], axis=1)  # drop colum POSITION as it can't be converted to numeric value
+
+        full_fuel_consumed = data['ME_FUEL_OIL_CONSUMPTION_CALCULATED'].mean() * u.kg/u.h
+        mean_engine_load = data['ME_LOAD'].mean()
+
+        # select every interval's element from dataset
+        interval = 10
+        sog_data = utils.unit_conversion.downsample_dataframe(data, interval)
+        sog = sog_data['SOG'].values
+        sog = sog[:-1] * u.Unit('knots')         # delete last element and convert from knots to m/s
+        sog = sog.to(u.meter/u.second)
+
+        # draught = 0.25 * (sog_data['AFTER_DRAUGHT_LEVEL'] + sog_data['FORE_DRAUGHT_LEVEL']
+        #                   + sog_data['MIDDRAUGHT_LEVELS'] + sog_data['MIDDRAUGHT_LEVELP'])
+        fore_draught = sog_data['FORE_DRAUGHT_LEVEL']
+        aft_draught = sog_data['AFTER_DRAUGHT_LEVEL']
+
+        lat = data['Latitude'][::interval].values
+        lon = data['Longitude'][::interval].values
+
+        # fix inconsistencies between pandas and numpy time formats
+        time = data.index[::interval].values
+        time_converted = utils.unit_conversion.convert_pandatime_to_datetime(time)
+
+        logger.info('Reading route from file: ' + filename)
+        logger.info('start: (' + str(lat[0]) + ',' + str(lon[0]) + ')')
+        logger.info('start: (' + str(lat[-1]) + ',' + str(lon[-1]) + ')')
+        logger.info('start time: ' + str(time[0]))
+        logger.info('end time: ' + str(time[-1]))
+        logger.info('mean fuel consumed (kg/h): ' + str(full_fuel_consumed))
+        logger.info('ME load (percentage): ' + str(mean_engine_load))
+        logger.info('fore draught: ' + str(fore_draught))
+        logger.info('aft draught: ' + str(aft_draught))
+
+        return lat, lon, time_converted, sog, fore_draught, aft_draught

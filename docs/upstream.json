@@ -1,0 +1,78 @@
+{
+  "WeatherRoutingTool/__init__.py": {
+    "upstream": "611b5784a8d0fccb1dba8df625bcbbc79fc529bfb62a1bb6d9c7135bfa1a592d",
+    "v17": "611b5784a8d0fccb1dba8df625bcbbc79fc529bfb62a1bb6d9c7135bfa1a592d"
+  },
+  "WeatherRoutingTool/config.py": {
+    "upstream": "a044e1ffb25f23bc2995310afff8e340dbfb40469e15dba0d5dba2aeeb928a9e",
+    "v17": "a044e1ffb25f23bc2995310afff8e340dbfb40469e15dba0d5dba2aeeb928a9e"
+  },
+  "WeatherRoutingTool/weather.py": {
+    "upstream": "b5663e5b3dd7de16fab290978d8ba6acb20971480ec90d1979c8f631afdf5dc4",
+    "v17": "277fb961d632d1419c563d4735fcccd5d3d3d7c49643488a48a48bb86296f3ed"
+  },
+  "WeatherRoutingTool/routeparams.py": {
+    "upstream": "3c961a71c06ed9d61b6bfa8415bdba37c5848f98017461906e1151ef13723bda",
+    "v17": "3f112791e4f00e912812e5347653bb7525d8e32e130dfcb6742bbac47fe80faa"
+  },
+  "WeatherRoutingTool/ship/__init__.py": {
+    "upstream": "5a26bfb9f6d5dfdba50a9afd53ddd33e5c71f3f022d29f2d1b522a1300c5c0cf",
+    "v17": "5a26bfb9f6d5dfdba50a9afd53ddd33e5c71f3f022d29f2d1b522a1300c5c0cf"
+  },
+  "WeatherRoutingTool/ship/ship_config.py": {
+    "upstream": "534326642f808fb3e5b2a01dd317c5b1c7f902acd00522568e5ea7344f587067",
+    "v17": "534326642f808fb3e5b2a01dd317c5b1c7f902acd00522568e5ea7344f587067"
+  },
+  "WeatherRoutingTool/ship/shipparams.py": {
+    "upstream": "0f32aa316befe4e72744109a3370494e3c3d27b2c8480d4cc4cc997667187d99",
+    "v17": "0f32aa316befe4e72744109a3370494e3c3d27b2c8480d4cc4cc997667187d99"
+  },
+  "WeatherRoutingTool/ship/ship.py": {
+    "upstream": "98c51fe2187ee3bc0c1f773e189c0c592a443e491bc04a313252e25594d21757",
+    "v17": "3501d2dcfcc8c4b730a1e2cce10b6100d614b1230860668fcaea4d3021972ff8"
+  },
+  "WeatherRoutingTool/algorithms/__init__.py": {
+    "upstream": "bd95ba4eb794bf8a5de8143581ca8d8d14c10146727f94dabc66b7d362929a58",
+    "v17": "bd95ba4eb794bf8a5de8143581ca8d8d14c10146727f94dabc66b7d362929a58"
+  },
+  "WeatherRoutingTool/algorithms/isobased.py": {
+    "upstream": "249fc12a07245280c42c3cca0ad893aa4cfff4bce095811b0c8d2f0342ad6712",
+    "v17": "e2475b61d2b9892b047286484f1536e39adb7a8021b7ee3ef2c75fa17f97308f"
+  },
+  "WeatherRoutingTool/algorithms/isofuel.py": {
+    "upstream": "139aae4a2eff8cfb4bfbb9c51054ec220a7fe41dcf21f2d08b7ad7e2759ed27b",
+    "v17": "b0e49bfbe76e0e515fc5fffdbb1c2bfc7ef76a1a7d94c90f8d652969a2bf94bb"
+  },
+  "WeatherRoutingTool/algorithms/routingalg.py": {
+    "upstream": "dfef3d7390383f12ce29f6053bcdce3ff1216e2ef02c49e57abc330d2f4676d1",
+    "v17": "dfef3d7390383f12ce29f6053bcdce3ff1216e2ef02c49e57abc330d2f4676d1"
+  },
+  "WeatherRoutingTool/constraints/__init__.py": {
+    "upstream": "03dd88df9ec7f572b701c9a79aa1dce25676388e27609a8ab840be88aeebd96d",
+    "v17": "03dd88df9ec7f572b701c9a79aa1dce25676388e27609a8ab840be88aeebd96d"
+  },
+  "WeatherRoutingTool/constraints/constraints.py": {
+    "upstream": "bbe9855da4493918b02329e58b19a1dad24b3e358e091146802bf7192a7b0c35",
+    "v17": "e842f66ce23d3d1a616603336b7bb26b7b90734b621fa589e4fe331553e39ef9"
+  },
+  "WeatherRoutingTool/utils/__init__.py": {
+    "upstream": "4f5d5a7138f07c58f72efaee3b44ba8aeec93c8082963404d8377ff2b15f4bbc",
+    "v17": "4f5d5a7138f07c58f72efaee3b44ba8aeec93c8082963404d8377ff2b15f4bbc"
+  },
+  "WeatherRoutingTool/utils/maps.py": {
+    "upstream": "4cdc89c2eed33ce5b0ec2e72295c39a556cd75feddfbd0072bb08cacec25bf4b",
+    "v17": "4cdc89c2eed33ce5b0ec2e72295c39a556cd75feddfbd0072bb08cacec25bf4b"
+  },
+  "WeatherRoutingTool/utils/formatting.py": {
+    "upstream": "4d1cddf9c906155154178a3fc70dd6093a46d4e4b9d1042c642fa28b4f4d1d17",
+    "v17": "4d1cddf9c906155154178a3fc70dd6093a46d4e4b9d1042c642fa28b4f4d1d17"
+  },
+  "WeatherRoutingTool/utils/unit_conversion.py": {
+    "upstream": "95c2b547bcd0e634292d212bf77f521151feb4c3e38dc544e8255ce451cacc52",
+    "v17": "95c2b547bcd0e634292d212bf77f521151feb4c3e38dc544e8255ce451cacc52"
+  },
+  "WeatherRoutingTool/execute_routing.py": {
+    "upstream": "849c78dc43a342ee015f93d9918c884faa3225d5c27217e87484c118b88b2e5c",
+    "v17": "26601df34a06d595cf0e98a53d29e908a7b4318a6b55eeef75b41f2aaf77f2ec"
+  }
+}

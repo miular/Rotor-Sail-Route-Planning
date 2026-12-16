@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WRT · 航线优化平台</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><div class="brand"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#3478B9"/><path d="M13 17V11H27V17M20 7V11M11 26L7 19L20 15L33 19L29 26M20 16V26M6 30Q10 33 15 29Q20 33 25 29Q30 33 34 30" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"/></svg><strong>WRT</strong><b>航线优化平台</b></div>
+<nav><button class="active" id="plan"><i data-icon="route"></i>航线规划</button><button id="history"><i data-icon="clock"></i>任务记录</button></nav><span class="online" id="online">连接中</span><small>V1.7</small></header>
+<main><section class="workspace"><div class="chart card">
+<canvas id="map" aria-label="地中海航线地图，可点选起终点、拖动和滚轮缩放"></canvas>
+<div class="maptitle"><i data-icon="map"></i><span id="areaTitle">地中海</span><select id="layer" aria-label="海图图层"><option value="">基础海图</option><option value="depth">水深与陆地</option><option value="coverage">气象缺测</option></select></div>
+<div class="tools"><button id="plus" title="放大">+</button><button id="minus" title="缩小">−</button><button id="fit" title="恢复视野"><i data-icon="fit"></i></button></div>
+<div id="legend" hidden></div><div id="hint" hidden></div><div id="cursor"></div><div class="source">仅供研究 · Natural Earth · WGS 84</div></div>
+<div class="card lower"><div class="bar"><button data-tab="result" class="active">计算结果</button><button data-tab="log">运行日志</button><button data-tab="files">结果文件</button><span id="status">待提交</span></div>
+<div id="result"><div class="empty"><i data-icon="chart"></i>提交航线规划后，在此查看航行指标与约束检查结果</div></div>
+<div id="log" hidden><pre id="trace">暂无运行日志</pre></div><div id="files" hidden>任务完成后可在这里下载结果文件。</div></div>
+</section>
+<form class="card" id="settings"><div class="heading"><i data-icon="sliders"></i>规划设置<button type="button" id="reset"><i data-icon="reset"></i>重置</button></div>
+<div class="formbody"><div class="tabs"><button type="button" class="active" data-panel="voyage">航线设置</button><button type="button" data-panel="vessel">船舶参数</button></div>
+<div id="voyage"><div id="coords"></div>
+<label class="date">出发时间 <span>UTC</span><input id="departure" type="datetime-local"  required></label>
+<p class="muted"><span id="weatherPeriod"></span></p>
+<div class="constraint"><h3>航行约束</h3><div id="clearance"></div><div class="checks"><div><i data-icon="check"></i>避开陆地</div><div><i data-icon="check"></i>地图边界</div></div><div class="depth">最低水深 <b id="depth"></b></div></div></div>
+<div id="vessel" hidden><h3>船舶与动力</h3><div class="grid" id="ship"></div><h3>搜索参数</h3><div id="fuel" class="grid"></div><p class="muted">固定船速对应 75% SMCR 工作点，超过额定功率的候选航段将被排除。</p></div>
+</div>
+<footer><div id="error" role="alert" hidden></div><div id="precheck" aria-live="polite"></div><div class="model"><span>IsoFuel</span><span>Direct Power Method</span></div><button id="submit"><i data-icon="play"></i>开始航线规划</button></footer></form></main>
+<dialog id="dialog"><div class="heading">任务记录<button id="close">关闭</button></div><div id="actions"><button id="compare" disabled>对比所选航线</button><span id="feedback" role="status"></span></div><div id="rows"></div></dialog>
+<dialog id="confirmDelete"><div class="heading">永久删除这条记录？</div><p id="deleteTarget"></p><p>将删除该任务的配置、日志、航线、图表、诊断和压缩包。此操作无法撤销，已另存的下载文件不受影响。</p><footer><button id="cancel">取消</button><button id="remove">确认永久删除</button></footer></dialog><script src="/map.js"></script><script src="/app.js"></script></body></html>
