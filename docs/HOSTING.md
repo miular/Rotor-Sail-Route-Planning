@@ -4,11 +4,31 @@
 
 ## 个人在线环境
 
-[开发容器配置](../.devcontainer/devcontainer.json)在创建环境时运行安装与校验，容器启动后尝试后台运行网页服务。仓库上传后如已启用 GitHub Codespaces，可从 Code 菜单创建环境。打开 Ports 中的 8765，确认可见性为 Private，在独立浏览器标签页使用。服务只适配本机和当前 Codespace 的标准 app.github.dev 域名。
+[开发容器配置](../.devcontainer/devcontainer.json)在容器启动时执行 `bash start.sh online`。它检查依赖、合并风场、校验数据，在后台启动服务并请求 /api/defaults。端口出现在列表中时，服务可能还没有准备好。
 
-如果未自动打开，检查 `cat /tmp/wrt-web.log`。若服务未启动，在仓库根目录执行 `bash start.sh`。结束使用后停止 Codespace，删除环境前先保存需要的结果。服务、计算时间和存储受账户额度及组织策略影响。参考 [GitHub 端口转发](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace)。
+1. 在仓库 Code → Codespaces 创建或打开个人环境。已有旧版环境可在仓库根目录执行以下命令。无需删除现有任务。
 
-已本地模拟标准转发域名的页面与资源请求，并验证错误 Host 被拒绝。云端镜像拉取、端口代理、身份验证和自动启动尚未在真实 Codespace 验证。
+   ```bash
+   git pull --ff-only origin main && bash start.sh online
+   ```
+2. 等待终端显示“WRT 已就绪”。重复运行该启动命令将检测已有服务。
+3. 在 Ports 右键 8765，确保 Change Port Protocol 为 HTTP，Port Visibility 为 Private。点击 Open in Browser。浏览器访问 GitHub 的外部地址仍然使用 HTTPS。
+4. 用完后在 [Codespaces 列表](https://github.com/codespaces) 停止实例。计算与存储受账户额度限制。
+
+### 502 Bad Gateway
+
+在 Codespaces 的 Terminal 中运行以下命令，检查容器内后端和启动日志。
+
+```bash
+curl --noproxy '*' -sS -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1:8765/api/defaults
+tail -n 30 /tmp/wrt-web.log
+```
+
+- 返回 200 时，检查端口协议和转发。可停止 8765 的转发，再用 Forward a Port 添加 8765，通过当前环境的 Ports 重新打开页面。
+- 返回 000 或连接被拒绝时，重新运行 `bash start.sh online`，根据终端中的安装、校验或端口错误处理。不要将端口改为 Public。
+- 缺少 Python 3.10 或容器处于恢复模式时，先检查容器创建日志。更新配置后若需重建，先保存未提交的工作与结果，再使用命令面板中的 Codespaces: Rebuild Container。
+
+[GitHub 端口转发说明](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace)。本地已模拟标准转发域名，云端端口代理与身份验证仍需在实际实例确认。
 
 ## 面向公众的网站
 

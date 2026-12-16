@@ -12,3 +12,4 @@ web/.server.lock
 .vscode/
 .idea/
 engine/data/med-wind.nc
+web/.startup.lock

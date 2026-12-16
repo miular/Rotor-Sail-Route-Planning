@@ -15,7 +15,7 @@
 首次启动会自动还原完整的风场文件并校验 SHA-256，无须手工拼接。
 
 - **本机**　Linux 或 Windows 的 WSL2，准备 uv 或带 venv 的 Python 3.10。在项目根目录运行 `bash start.sh`，打开 <http://127.0.0.1:8765/>。首次启动联网安装依赖，内置数据和地图可供后续离线计算。Ctrl+C 停止服务。端口占用时运行 `bash start.sh web --port 8766`。
-- **GitHub Codespaces**　仓库启用 Codespaces 后，通过 Code → Codespaces 创建个人环境。容器配置会尝试自动启动服务。在 Ports 中打开 8765，保持 Private。需要 GitHub 账户和可用额度。详见[在线使用说明](docs/HOSTING.md)。
+- **GitHub Codespaces**　仓库启用 Codespaces 后，通过 Code → Codespaces 创建个人环境。容器会尝试自动启动。在 Terminal 运行 `bash start.sh online`，等到“WRT 已就绪”再从 Ports 打开 8765，协议 HTTP，保持 Private。需要 GitHub 账户和可用额度。详见[在线使用说明](docs/HOSTING.md)。
 
 ## 复现第一条航线
 

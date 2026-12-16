@@ -4,6 +4,9 @@ cd "$(dirname "$0")"
 export MPLBACKEND=Agg OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 export MPLCONFIGDIR="$PWD/engine/cache/matplotlib"
 unset PYTHONPATH PYTHONHOME
+export PIP_DEFAULT_TIMEOUT="${PIP_DEFAULT_TIMEOUT:-120}" PIP_RETRIES="${PIP_RETRIES:-5}"
+export UV_HTTP_TIMEOUT="${UV_HTTP_TIMEOUT:-120}"
+if [[ ${1:-} == online ]]; then exec bash .devcontainer/online.sh; fi
 p=.venv/bin/python
 if command -v uv >/dev/null; then
     if [[ ! -x $p ]]; then uv venv --python 3.10 .venv; fi
@@ -33,5 +36,5 @@ case "${1:-web}" in
         (cd engine && ../.venv/bin/python -m unittest -v test_environment test_v1)
         ;;
     web) if (($#)); then shift; fi; exec "$p" web/server.py "$@" ;;
-    *) echo "Usage: ./start.sh [web [--port 8765] | setup | run | test]" >&2; exit 2 ;;
+    *) echo "Usage: ./start.sh [web [--port 8765] | online | setup | run | test]" >&2; exit 2 ;;
 esac
