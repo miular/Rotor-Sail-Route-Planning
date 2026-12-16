@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+engine/cache/
+engine/output/
+web/jobs/
+web/.server.lock
+.env*
+*.log
+*.zip
+.DS_Store
+.vscode/
+.idea/
